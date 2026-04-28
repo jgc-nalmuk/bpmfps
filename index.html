@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>박자 프레임 계산기</title>
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f8f9fa;
+        }
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            text-align: center;
+            width: 100%;
+            max-width: 480px;
+        }
+        h2 { margin-bottom: 2rem; color: #333; }
+        .input-group {
+            margin-bottom: 1.2rem;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: #2D3436;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #000; }
+        #result {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background-color: #f1f3f5;
+            border-radius: 12px;
+            display: none;
+            line-height: 1.6;
+            text-align: left;
+        }
+        .highlight { color: #e84118; font-weight: bold; }
+        .sub-text { margin-top: 12px; font-size: 0.95rem; color: #444; border-top: 1px dashed #ccc; padding-top: 10px; }
+        .footer-note { 
+            margin-top: 20px; 
+            font-size: 0.8rem; 
+            color: #999; 
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>박자 프레임 계산기</h2>
+    
+    <div class="input-group">
+        <label>BPM</label>
+        <input type="number" id="bpm" placeholder="BPM을 입력하세요" step="any">
+    </div>
+
+    <div class="input-group">
+        <label>영상 프레임레이트 (FPS)</label>
+        <select id="fps">
+            <option value="23.976">23.976</option>
+            <option value="24">24</option>
+            <option value="25">25</option>
+            <option value="29.97">29.97</option>
+            <option value="30">30</option>
+            <option value="50">50</option>
+            <option value="59.94">59.94</option>
+            <option value="60" selected>60</option>
+            <option value="120">120</option>
+        </select>
+    </div>
+
+    <button onclick="calculate()">계산하기</button>
+
+    <div id="result">
+        <div><span id="display-answerint" class="highlight">0</span> 프레임마다 반복 모션을 넣으면 박자에 맞아요!</div>
+        <div id="extra-info" class="sub-text"></div>
+    </div>
+
+    <div class="footer-note">
+        박자계산기는 바이브코딩으로 만들어져서 완벽할 순 없어요.<br>참고용으로 사용해주세요!
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        // 0. 변수 정의 및 가져오기
+        const bpmnumbers = parseFloat(document.getElementById('bpm').value);
+        const fpsnumbers = parseFloat(document.getElementById('fps').value);
+        
+        if (!bpmnumbers || bpmnumbers <= 0) {
+            alert("BPM을 입력해주세요.");
+            return;
+        }
+
+        // 1. 공식 실행
+        let answernumbers = (fpsnumbers * 60) / bpmnumbers;
+        let answerint = Math.floor(answernumbers);
+        let answersosu = answernumbers - answerint;
+        
+        let sosuup = 0;
+        let sosurepeat = 0;
+
+        // 소숫점이 있는 경우 보정 로직
+        if (answersosu > 0) {
+            if (answersosu > 0.5) {
+                answerint += 1;
+                sosuup = 1;
+                sosurepeat = Math.ceil(1 / (1 - answersosu));
+            } else {
+                sosuup = 2;
+                sosurepeat = Math.ceil(1 / answersosu);
+            }
+        }
+
+        // 2. 화면 출력
+        const resultDiv = document.getElementById('result');
+        const displayInt = document.getElementById('display-answerint');
+        const extraInfo = document.getElementById('extra-info');
+
+        resultDiv.style.display = 'block';
+        displayInt.innerText = answerint; // 정수값 표시
+
+        // 결과화면 두 번째 줄 구성
+        const formattedTotal = answernumbers.toFixed(3);
+
+        if (sosuup === 2) {
+            extraInfo.style.display = 'block';
+            extraInfo.innerHTML = `정확히는 <span class="highlight">${formattedTotal}</span> 프레임이에요. 소숫점이 나왔으므로 모션을 <span class="highlight">${sosurepeat}</span>번 반복할 때마다 1프레임씩 <span class="highlight">뒤로 미뤄주세요</span>.`;
+        } else if (sosuup === 1) {
+            extraInfo.style.display = 'block';
+            extraInfo.innerHTML = `정확히는 <span class="highlight">${formattedTotal}</span> 프레임이에요. 소숫점이 나왔으므로 모션을 <span class="highlight">${sosurepeat}</span>번 반복할 때마다 1프레임씩 <span class="highlight">앞으로 당겨주세요</span>.`;
+        } else {
+            extraInfo.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
